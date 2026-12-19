@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Result - Temperature Predictor{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>Predicted temperature</h1>
+  <p class="result">{{ result }} &deg;C</p>
+
+  <h2>Your input</h2>
+  <table>
+    <tr><th>Humidity</th><td>{{ values.humidity }}</td></tr>
+    <tr><th>Wind speed (km/h)</th><td>{{ values.wind_speed }}</td></tr>
+    <tr><th>Wind bearing (degrees)</th><td>{{ values.wind_bearing }}</td></tr>
+    <tr><th>Visibility (km)</th><td>{{ values.visibility }}</td></tr>
+    <tr><th>Pressure (millibars)</th><td>{{ values.pressure }}</td></tr>
+    <tr><th>Month</th><td>{{ values.month|int }}</td></tr>
+    <tr><th>Hour</th><td>{{ values.hour|int }}</td></tr>
+    <tr><th>Weather summary</th><td>{{ values.summary }}</td></tr>
+    <tr><th>Precipitation type</th><td>{{ values.precip }}</td></tr>
+  </table>
+
+  <a class="btn" href="{{ url_for('predict') }}">Try another</a>
+</section>
+{% endblock %}

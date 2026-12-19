@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Predict - Temperature Predictor{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>Enter the weather readings</h1>
+
+  {% if errors %}
+  <div class="error">
+    <b>Please fix the following:</b>
+    <ul>
+      {% for e in errors %}<li>{{ e }}</li>{% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+
+  <form method="post" action="{{ url_for('predict') }}" novalidate>
+    <div class="grid">
+      {% for name, label, low, high, hint in fields %}
+      <label>
+        {{ label }}
+        <input type="text" name="{{ name }}" value="{{ form.get(name, '') }}" placeholder="{{ hint }}">
+      </label>
+      {% endfor %}
+
+      <label>
+        Weather summary
+        <select name="summary">
+          <option value="">-- choose --</option>
+          {% for s in summaries %}
+          <option value="{{ s }}" {% if form.get('summary') == s %}selected{% endif %}>{{ s }}</option>
+          {% endfor %}
+        </select>
+      </label>
+
+      <label>
+        Precipitation type
+        <select name="precip">
+          <option value="">-- choose --</option>
+          {% for p in precips %}
+          <option value="{{ p }}" {% if form.get('precip') == p %}selected{% endif %}>{{ p }}</option>
+          {% endfor %}
+        </select>
+      </label>
+    </div>
+    <button type="submit" class="btn">Predict temperature</button>
+  </form>
+</section>
+{% endblock %}

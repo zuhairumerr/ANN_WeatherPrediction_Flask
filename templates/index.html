@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="card">
+  <h1>Predict the temperature from weather readings</h1>
+  <p>
+    This app uses an artificial neural network (ANN) trained on about 96,000 hourly
+    weather records from Szeged, Hungary. Enter a few readings such as humidity,
+    wind and pressure, and the model predicts the temperature in degrees Celsius.
+  </p>
+  <ul>
+    <li><b>Problem type:</b> regression</li>
+    <li><b>Model:</b> 2 hidden layers (32 and 16 neurons), ReLU activation, Adam optimizer</li>
+    <li><b>Test accuracy:</b> average error of roughly 2.4 &deg;C (R&sup2; about 0.90)</li>
+  </ul>
+  <a class="btn" href="{{ url_for('predict') }}">Try it</a>
+</section>
+{% endblock %}
