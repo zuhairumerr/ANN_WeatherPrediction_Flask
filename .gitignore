@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+weatherHistory.csv
+.ipynb_checkpoints/
