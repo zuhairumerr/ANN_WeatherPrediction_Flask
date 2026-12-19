@@ -1,7 +1,3 @@
 flask
 gunicorn
-tensorflow
-scikit-learn
-joblib
-pandas
 numpy

@@ -1,24 +1,25 @@
 import os
 import json
 
-# keep TensorFlow quiet in the logs
-os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "2")
-
-import joblib
 import numpy as np
-import pandas as pd
 from flask import Flask, render_template, request
-
-from tensorflow import keras
 
 app = Flask(__name__)
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 MODEL_DIR = os.path.join(BASE_DIR, "model")
 
-# load the saved model and the preprocessing objects once, when the app starts
-model = keras.models.load_model(os.path.join(MODEL_DIR, "ann_model.keras"))
-scaler = joblib.load(os.path.join(MODEL_DIR, "scaler.pkl"))
+# load the saved ANN weights and the scaler values once, when the app starts
+# (weights.npz and scaler.json were exported from the trained Keras model and scaler)
+weights = np.load(os.path.join(MODEL_DIR, "weights.npz"))
+ACTIVATIONS = [str(a) for a in weights["activations"]]
+LAYERS = [(weights[f"w{i}"], weights[f"b{i}"]) for i in range(len(ACTIVATIONS))]
+
+with open(os.path.join(MODEL_DIR, "scaler.json")) as f:
+    scaler_values = json.load(f)
+SCALER_MEAN = np.array(scaler_values["mean"])
+SCALER_SCALE = np.array(scaler_values["scale"])
+
 with open(os.path.join(MODEL_DIR, "meta.json")) as f:
     meta = json.load(f)
 
@@ -76,27 +77,41 @@ def validate(form):
     return values, errors
 
 
+def run_ann(x):
+    """Forward pass through the saved ANN (same maths as Keras Dense layers)."""
+    for (w, b), act in zip(LAYERS, ACTIVATIONS):
+        x = x @ w + b
+        if act == "relu":
+            x = np.maximum(0, x)
+        elif act == "tanh":
+            x = np.tanh(x)
+        elif act == "sigmoid":
+            x = 1 / (1 + np.exp(-x))
+        # "linear" (the output layer) needs nothing
+    return x
+
+
 def predict_temperature(v):
-    """Build the row exactly like in training, scale it, and ask the ANN."""
-    row = {
-        "Humidity": v["humidity"],
-        "Wind Speed (km/h)": v["wind_speed"],
-        "Wind Bearing (degrees)": v["wind_bearing"],
-        "Visibility (km)": v["visibility"],
-        "Pressure (millibars)": v["pressure"],
-        "Month": int(v["month"]),
-        "Hour": int(v["hour"]),
-    }
-    df = pd.DataFrame([row])
+    """Build the row exactly like in training, scale it, and run the ANN."""
+    # start with zeros for every training column, in the training order
+    row = np.zeros(len(FEATURE_COLUMNS))
+    position = {name: i for i, name in enumerate(FEATURE_COLUMNS)}
 
-    # one-hot columns: start at 0 for all features, then switch on the chosen ones
-    df = df.reindex(columns=FEATURE_COLUMNS, fill_value=0)
-    df[f"Summary_{v['summary']}"] = 1
-    df[f"Precip Type_{v['precip']}"] = 1
+    row[position["Humidity"]] = v["humidity"]
+    row[position["Wind Speed (km/h)"]] = v["wind_speed"]
+    row[position["Wind Bearing (degrees)"]] = v["wind_bearing"]
+    row[position["Visibility (km)"]] = v["visibility"]
+    row[position["Pressure (millibars)"]] = v["pressure"]
+    row[position["Month"]] = int(v["month"])
+    row[position["Hour"]] = int(v["hour"])
 
-    # same feature order as training, then the same scaler
-    scaled = scaler.transform(df[FEATURE_COLUMNS])
-    return float(model.predict(scaled, verbose=0)[0][0])
+    # one-hot columns: switch on the chosen categories
+    row[position[f"Summary_{v['summary']}"]] = 1
+    row[position[f"Precip Type_{v['precip']}"]] = 1
+
+    # same scaling as StandardScaler: (x - mean) / scale
+    scaled = (row - SCALER_MEAN) / SCALER_SCALE
+    return float(run_ann(scaled.reshape(1, -1))[0][0])
 
 
 @app.route("/")

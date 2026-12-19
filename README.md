@@ -1,12 +1,3 @@
----
-title: Temperature Predictor ANN
-emoji: 🌡️
-colorFrom: blue
-colorTo: indigo
-sdk: docker
-app_port: 7860
----
-
 # Temperature Predictor (ANN + Flask)
 
 A small web app that predicts the temperature (in degrees Celsius) from weather readings
@@ -40,11 +31,13 @@ weather summary (dropdown) and precipitation type (dropdown).
 ```
 ann-weather-flask/
 ├── app.py              Flask application
+├── export_weights.py   exports the Keras model and scaler to NumPy/JSON files
 ├── requirements.txt    Python dependencies
-├── Dockerfile          used for the Hugging Face Docker Space
 ├── model/
-│   ├── ann_model.keras saved ANN
+│   ├── ann_model.keras saved Keras ANN
 │   ├── scaler.pkl      saved StandardScaler
+│   ├── weights.npz     the ANN weights used by the app
+│   ├── scaler.json     the scaler mean and scale used by the app
 │   └── meta.json       feature order and dropdown options
 ├── templates/          HTML pages (home, form, result)
 └── static/style.css    styling
@@ -65,6 +58,9 @@ ann-weather-flask/
    ```
 4. Open http://localhost:7860 in your browser.
 
+The files in `model/` are already included. `export_weights.py` is only needed if you retrain the
+model (it needs TensorFlow installed) and want to regenerate `weights.npz` and `scaler.json`.
+
 ## How to use the app
 
 1. Open the home page and click **Try it**.
@@ -77,12 +73,15 @@ ann-weather-flask/
 1. Flask receives the form data at `/predict`.
 2. The input is validated (not empty, numeric, inside a sensible range, valid dropdown choice).
 3. The values are arranged into one row with the same columns, in the same order, as in training.
-4. The saved scaler transforms the row.
-5. The saved ANN predicts the temperature, which is displayed on the result page.
+4. The saved scaler values (mean and scale) standardise the row.
+5. The saved ANN weights are applied layer by layer, and the predicted temperature is shown on the result page.
 
 ## Deployment
 
-The app is deployed as a Docker Space on Hugging Face (see `Dockerfile`; it serves the app with gunicorn on port 7860).
+The app is deployed on Render as a free Python web service
+(build command: `pip install -r requirements.txt`, start command: `gunicorn app:app`).
+The trained Keras model was exported to NumPy files (`export_weights.py`), so the deployed app
+does not need TensorFlow. The NumPy version gives the same predictions as the Keras model.
 
 ## Acknowledgements
 
